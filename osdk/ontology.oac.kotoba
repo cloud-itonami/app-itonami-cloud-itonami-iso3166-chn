@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-chn
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.chnmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-chn")
+  (:iri-base "https://itonami.cloud/ns/chn-market-entry-compliance#")
+
+  (class :chn-market-entry-compliance/OperatorEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:chn-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :chn-market-entry-compliance/entityId)
+    (:required [:chn-market-entry-compliance/entityId :chn-market-entry-compliance/legalName :chn-market-entry-compliance/incorporationDate :chn-market-entry-compliance/domesticEntityStatus :chn-market-entry-compliance/usccCode :chn-market-entry-compliance/registeredCapital :chn-market-entry-compliance/directiveId])
+    (:invariant "An operator must hold domestic-entity posture (domesticEntityStatus = true) before any compliance phase may progress past initiation.")
+    (:meaning "Invariant gate"))
+
+  (class :chn-market-entry-compliance/ProcurementRegulation
+    (:extends [:kotoba/Resource])
+    (:implements [:chn-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :chn-market-entry-compliance/regulationId)
+    (:required [:chn-market-entry-compliance/regulationId :chn-market-entry-compliance/regulationName :chn-market-entry-compliance/issuingAuthority :chn-market-entry-compliance/effectiveDate :chn-market-entry-compliance/isAmended :chn-market-entry-compliance/scopeLevel :chn-market-entry-compliance/phaseId])
+    (:invariant "If a CompliancePhase has isHardGate = true and contains an unresolved ComplianceFinding with severity = critical, the phase status must rema")
+    (:meaning "Blocking constraint"))
+
+  (class :chn-market-entry-compliance/CompliancePhase
+    (:extends [:kotoba/Resource])
+    (:implements [:chn-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :chn-market-entry-compliance/phaseId)
+    (:required [:chn-market-entry-compliance/phaseId :chn-market-entry-compliance/phaseName :chn-market-entry-compliance/status :chn-market-entry-compliance/startedAt :chn-market-entry-compliance/completedAt :chn-market-entry-compliance/isHardGate :chn-market-entry-compliance/entityId])
+    (:invariant "A CompliancePhase may only be linked to ProcurementRegulations whose scopeLevel is equal to or broader than the phase's jurisdictional scope")
+    (:meaning "Referential integrity"))
+
+  (class :chn-market-entry-compliance/ComplianceFinding
+    (:extends [:kotoba/Resource])
+    (:implements [:chn-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :chn-market-entry-compliance/findingId)
+    (:required [:chn-market-entry-compliance/findingId :chn-market-entry-compliance/findingCode :chn-market-entry-compliance/severity :chn-market-entry-compliance/detectedAt :chn-market-entry-compliance/isResolved :chn-market-entry-compliance/remediationDeadline :chn-market-entry-compliance/phaseId])
+    (:invariant "A GovernanceDirective with isActive = true must have an expiresAt timestamp that is strictly after issuedAt.")
+    (:meaning "Temporal constraint"))
+
+  (class :chn-market-entry-compliance/RegionalCultureRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:chn-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :chn-market-entry-compliance/cultureRecordId)
+    (:required [:chn-market-entry-compliance/cultureRecordId :chn-market-entry-compliance/category :chn-market-entry-compliance/nameZh :chn-market-entry-compliance/nameEn :chn-market-entry-compliance/regionCode :chn-market-entry-compliance/isProtected :chn-market-entry-compliance/entityId])
+    (:invariant "No two RegionalCultureRecords may share the same combination of category, nameZh, and regionCode.")
+    (:meaning "Identity constraint"))
+
+  (class :chn-market-entry-compliance/GovernanceDirective
+    (:extends [:kotoba/Resource])
+    (:implements [:chn-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :chn-market-entry-compliance/directiveId)
+    (:required [:chn-market-entry-compliance/directiveId :chn-market-entry-compliance/directiveType :chn-market-entry-compliance/issuedAt :chn-market-entry-compliance/isActive :chn-market-entry-compliance/rationale :chn-market-entry-compliance/expiresAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A directive issued by the market-entry compliance governor to control actor behavior."))
+
+  (relation :chn-market-entry-compliance/operatorHasCompliancePhase
+    (:from :chn-market-entry-compliance/OperatorEntity)
+    (:to :chn-market-entry-compliance/CompliancePhase)
+    (:foreign-key :chn-market-entry-compliance/entityId))
+
+  (relation :chn-market-entry-compliance/compliancePhaseHasFinding
+    (:from :chn-market-entry-compliance/CompliancePhase)
+    (:to :chn-market-entry-compliance/ComplianceFinding)
+    (:foreign-key :chn-market-entry-compliance/phaseId))
+
+  (relation :chn-market-entry-compliance/compliancePhaseGovernedByRegulation
+    (:from :chn-market-entry-compliance/CompliancePhase)
+    (:to :chn-market-entry-compliance/ProcurementRegulation)
+    (:foreign-key :chn-market-entry-compliance/phaseId))
+
+  (relation :chn-market-entry-compliance/governanceDirectiveTargetsOperator
+    (:from :chn-market-entry-compliance/GovernanceDirective)
+    (:to :chn-market-entry-compliance/OperatorEntity)
+    (:foreign-key :chn-market-entry-compliance/directiveId))
+
+  (relation :chn-market-entry-compliance/operatorHasCultureRecord
+    (:from :chn-market-entry-compliance/OperatorEntity)
+    (:to :chn-market-entry-compliance/RegionalCultureRecord)
+    (:foreign-key :chn-market-entry-compliance/entityId))
+
+  (action :chn-market-entry-compliance/register-operator-entity
+    (:target :chn-market-entry-compliance/OperatorEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create or update an operator entity record with incorporation and USCC details."))
+
+  (action :chn-market-entry-compliance/initiate-compliance-phase
+    (:target :chn-market-entry-compliance/CompliancePhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Start a new compliance phase for an operator, enforcing hard-gate prerequisites."))
+
+  (action :chn-market-entry-compliance/record-compliance-finding
+    (:target :chn-market-entry-compliance/ComplianceFinding)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Log a compliance deficiency detected during phase assessment."))
+
+  (action :chn-market-entry-compliance/resolve-compliance-finding
+    (:target :chn-market-entry-compliance/ComplianceFinding)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark a compliance finding as resolved after remediation."))
+
+  (action :chn-market-entry-compliance/issue-governance-directive
+    (:target :chn-market-entry-compliance/GovernanceDirective)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Emit a governor directive to allow, block, escalate, or review an operator's market-entry posture."))
+
+  (action :chn-market-entry-compliance/catalog-regional-culture
+    (:target :chn-market-entry-compliance/RegionalCultureRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Add or update a regional cultural attribute entry in the China culture catalog."))
+
+)
