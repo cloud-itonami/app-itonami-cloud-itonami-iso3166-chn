@@ -1,6 +1,3 @@
-export { catalogRegionalCulture } from './actions/catalogRegionalCulture.js';
-export { initiateCompliancePhase } from './actions/initiateCompliancePhase.js';
-export { issueGovernanceDirective } from './actions/issueGovernanceDirective.js';
-export { recordComplianceFinding } from './actions/recordComplianceFinding.js';
-export { registerOperatorEntity } from './actions/registerOperatorEntity.js';
-export { resolveComplianceFinding } from './actions/resolveComplianceFinding.js';
+export { confirmTaxonomyScheme } from './actions/confirmTaxonomyScheme.js';
+export { recordCrosswalkEdge } from './actions/recordCrosswalkEdge.js';
+export { registerConceptNode } from './actions/registerConceptNode.js';
